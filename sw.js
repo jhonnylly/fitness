@@ -13,7 +13,10 @@
    4. Todo lo que falle cae a la red sin ruido: un Service Worker roto no puede
       dejar la app inservible. */
 
-const CACHE = 'fitness-v1';
+/* v2 (22/11/2026): las 19 fotos de músculo pasan de naranja a amarillo Señal.
+   Con el nombre nuevo, al activarse se borra el caché viejo y el iPhone no
+   enseña las naranjas ni una sola vez. */
+const CACHE = 'fitness-v2';
 
 /* Lo imprescindible para arrancar sin red. Las fotos de músculo entran porque
    son el contenido pesado que se mira en mitad de una serie; los 121 SVG de
@@ -62,7 +65,9 @@ self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     // Uno a uno: si falla un fichero, no se cae la instalación entera.
-    await Promise.all(ESENCIALES.map(u => c.add(u).catch(() => {})));
+    // cache:'reload' salta el caché HTTP (GitHub Pages da max-age=600): sin esto
+    // podría guardar la versión vieja de un fichero recién cambiado.
+    await Promise.all(ESENCIALES.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
     self.skipWaiting();
   })());
 });
