@@ -397,7 +397,7 @@ label.aj-fila{font-size:inherit;color:inherit;text-transform:none;letter-spacing
 .aj-ayuda{font-size:13px;color:var(--muted);line-height:1.45;margin:0;}
 .aj-ayuda b{color:var(--text);}
 .aj-fila select{width:auto;max-width:58%;flex:none;border:0;background-color:transparent;color:var(--muted);
-  font-size:15px;padding:8px 26px 8px 8px;background-position:right 2px center;text-align:right;text-align-last:right;}
+  font-size:15px;min-height:44px;padding:8px 26px 8px 8px;background-position:right 2px center;text-align:right;text-align-last:right;}
 .aj-fila select:focus{box-shadow:none;color:var(--text);}
 .aj-fila select:focus-visible{outline:2px solid var(--dial-cian);outline-offset:2px;border-radius:var(--radius-sm);}
 .aj-medida{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;}
@@ -820,6 +820,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:36px;background-rep
 /* Los textos de ejemplo (placeholder) salían en el gris del sistema, a 1,9:1. */
 ::placeholder{color:var(--muted);opacity:1;}
 /* Casillas y botones de opción en el cian de «elegido», no en el azul del sistema. */
+/* 22/11/2026 (auditoría): los campos medían 41-42 px; 44 como el resto de objetivos. */
+select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){min-height:44px;}
 input[type=checkbox],input[type=radio]{accent-color:var(--dial-cian);}
 select:focus,input:focus,textarea:focus{border-color:var(--accent);}
 /* Un aro violeta en el campo donde estás escribiendo (18/10/2026): con una
@@ -838,7 +840,7 @@ textarea{resize:vertical;min-height:60px;}
 /* Tacto al pulsar. Lo tenían las pestañas y las tarjetas de Inicio, pero no los
    botones ni las tarjetas del mosaico, que es lo que más se toca ahora: sin
    respuesta al dedo, la app se siente muerta aunque vaya rápida. */
-.btn{display:block;width:100%;padding:12px;border-radius:var(--radius-sm);border:none;font-size:14px;font-weight:700;cursor:pointer;text-align:center;letter-spacing:0.5px;transition:transform .12s ease, opacity .12s ease;}
+.btn{display:block;width:100%;min-height:44px;padding:12px;border-radius:var(--radius-sm);border:none;font-size:14px;font-weight:700;cursor:pointer;text-align:center;letter-spacing:0.5px;transition:transform .12s ease, opacity .12s ease;}
 .btn:active{transform:scale(.97);opacity:.9;}
 /* «+ Añadir semana / sesión / ejercicio» (25/10/2026): iban tan gruesos y
    rellenos como el contenido al que añaden y le quitaban protagonismo. Borde
@@ -1040,8 +1042,8 @@ body:not(.es-admin) #pane-cuentas{display:none;}
    bienvenida (33). La foto y el título de la cabecera, que abren la cuenta,
    llevan overflow:hidden (recortaría la capa): la foto pasa de 40 a 44 en las
    secciones y el título gana alto con relleno y margen negativo, sin mover nada. */
-.hp-rutina,.ob-enlace{position:relative;}
-.hp-rutina::after,.ob-enlace::after{content:'';position:absolute;
+.hp-rutina,.ob-enlace,.aj-valor a{position:relative;}
+.hp-rutina::after,.ob-enlace::after,.aj-valor a::after{content:'';position:absolute;
   top:min(0px,calc((100% - 44px) / 2));bottom:min(0px,calc((100% - 44px) / 2));
   left:min(0px,calc((100% - 44px) / 2));right:min(0px,calc((100% - 44px) / 2));}
 .btn-sm::after{content:'';position:absolute;
@@ -2027,10 +2029,10 @@ body:not(.es-admin) #pane-cuentas{display:none;}
 
         <div id="auth-msg"></div>
 
-        <label>Correo</label>
+        <label for="auth-email">Correo</label>
         <input type="email" id="auth-email" placeholder="tu@email.com" autocomplete="email">
         <div style="height:8px;"></div>
-        <label>Contraseña</label>
+        <label for="auth-password">Contraseña</label>
         <!-- El ojo para ver lo que escribes (15/09/2026, pedido por quienes la
              probaron: no había forma de comprobar si la contraseña estaba bien
              puesta). onmousedown evita que el campo pierda el foco: en el móvil
@@ -2049,13 +2051,13 @@ body:not(.es-admin) #pane-cuentas{display:none;}
 
         <div id="register-extra" class="hidden">
           <div style="height:8px;"></div>
-          <label>Nombre</label>
+          <label for="auth-name">Nombre</label>
           <input type="text" id="auth-name" placeholder="Tu nombre">
           <!-- En su propio contenedor: al llegar por invitación el rol viene
                dado y esto se oculta, sin arrastrar el resto del formulario. -->
           <div id="fila-rol">
             <div style="height:8px;"></div>
-            <label>Soy...</label>
+            <label for="auth-role">Soy...</label>
             <select id="auth-role">
               <option value="client">Cliente · quiero que un entrenador me asigne rutinas</option>
               <option value="trainer">Entrenador · quiero gestionar clientes</option>
@@ -2067,11 +2069,11 @@ body:not(.es-admin) #pane-cuentas{display:none;}
                Inicio), más el contacto para la beta. -->
           <div id="alta-extra" class="hidden">
             <div style="height:12px;"></div>
-            <label>Tu foto</label>
+            <label id="alta-foto-et">Tu foto</label>
             <div class="alta-foto-fila">
               <div class="alta-avatar" id="alta-avatar">+</div>
               <div style="min-width:0;">
-                <button type="button" class="btn-sm" onclick="document.getElementById('alta-photo-input').click()">Elegir foto</button>
+                <button type="button" class="btn-sm" onclick="document.getElementById('alta-photo-input').click()" aria-label="Elegir tu foto">Elegir foto</button>
                 <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4;">
                   Tus clientes la ven cada vez que les escribes. Puedes ponerla luego.
                 </div>
@@ -2079,10 +2081,10 @@ body:not(.es-admin) #pane-cuentas{display:none;}
             </div>
             <input type="file" id="alta-photo-input" accept="image/*" style="display:none;" onchange="altaSetFoto(this)">
             <div style="height:10px;"></div>
-            <label>Gimnasio o marca</label>
+            <label for="alta-gimnasio">Gimnasio o marca</label>
             <input type="text" id="alta-gimnasio" placeholder="Ej. Gimnasio Vitalia">
             <div style="height:8px;"></div>
-            <label>Teléfono de contacto</label>
+            <label for="alta-telefono">Teléfono de contacto</label>
             <input type="tel" id="alta-telefono" placeholder="Ej. 600 00 00 00">
             <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4;">
               El teléfono es solo para que podamos avisarte de cambios y echarte
@@ -2129,10 +2131,10 @@ body:not(.es-admin) #pane-cuentas{display:none;}
           Es la primera vez que entras con <b id="perfil-email"></b>.
         </div>
         <div id="perfil-msg"></div>
-        <label>Nombre</label>
+        <label for="perfil-name">Nombre</label>
         <input type="text" id="perfil-name" placeholder="Tu nombre">
         <div style="height:8px;"></div>
-        <label>Soy...</label>
+        <label for="perfil-role">Soy...</label>
         <select id="perfil-role" onchange="pintarFilaAltaPerfil()">
           <option value="trainer">Entrenador · quiero gestionar clientes</option>
           <option value="client">Cliente · quiero que un entrenador me asigne rutinas</option>
@@ -2143,7 +2145,7 @@ body:not(.es-admin) #pane-cuentas{display:none;}
              este campo se quedaría sin salida. -->
         <div id="perfil-fila-alta">
           <div style="height:8px;"></div>
-          <label>Código de alta</label>
+          <label for="perfil-alta">Código de alta</label>
           <input type="text" id="perfil-alta" placeholder="El que te pasaron">
           <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4;">
             Las cuentas de entrenador se crean con un código. Si no lo tienes,
@@ -2285,7 +2287,7 @@ body:not(.es-admin) #pane-cuentas{display:none;}
       </div>
       <label class="aj-fila" for="cfg-sonido">
         <span class="aj-texto"><span class="aj-et">Pitido al terminar el descanso</span>
-          <span class="aj-ayuda">Suena a las 0:00, sin parar tu música.</span></span>
+          <span class="aj-ayuda">Suena cuando el descanso llega a cero, sin parar tu música.</span></span>
         <input type="checkbox" class="interruptor" id="cfg-sonido" onchange="alternarSonido(this.checked)">
       </label>
       <details class="aj-mas">
@@ -2391,7 +2393,7 @@ body:not(.es-admin) #pane-cuentas{display:none;}
           Pasa un cliente a entrenador o al revés, o asígnale entrenador. Nadie
           pierde nada de lo suyo: rutinas, medidas y fotos se quedan donde están.
         </p>
-        <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Correo de la cuenta</label>
+        <label for="rol-correo" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Correo de la cuenta</label>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="email" id="rol-correo" placeholder="persona@ejemplo.com" style="flex:1;min-width:0;">
           <button class="btn-sm" id="rol-buscar" onclick="buscarCuentaRol()">Buscar</button>
@@ -2805,17 +2807,17 @@ body:not(.es-admin) #pane-cuentas{display:none;}
           <div style="font-size:15px;font-weight:800;">Cardio</div>
         </div>
         <div style="margin-bottom:8px;">
-          <label>Tipo</label>
+          <label for="c-tipo">Tipo</label>
           <select id="c-tipo">
             <option>Caminadora</option><option>Bicicleta</option>
             <option>Elíptica</option><option>HIIT</option><option>Remo</option>
           </select>
         </div>
         <div class="grid2">
-          <div><label>Tiempo (min)</label><input type="text" inputmode="numeric" id="c-time" placeholder="30"></div>
-          <div><label>Calorías</label><input type="text" inputmode="numeric" id="c-kcal" placeholder="450"></div>
-          <div><label>FC media (bpm)</label><input type="text" inputmode="numeric" id="c-fc" placeholder="125"></div>
-          <div><label>Distancia (km)</label><input type="text" inputmode="decimal" id="c-dist" placeholder="2.8"></div>
+          <div><label for="c-time">Tiempo (min)</label><input type="text" inputmode="numeric" id="c-time" placeholder="30"></div>
+          <div><label for="c-kcal">Calorías</label><input type="text" inputmode="numeric" id="c-kcal" placeholder="450"></div>
+          <div><label for="c-fc">FC media (bpm)</label><input type="text" inputmode="numeric" id="c-fc" placeholder="125"></div>
+          <div><label for="c-dist">Distancia (km)</label><input type="text" inputmode="decimal" id="c-dist" placeholder="2.8"></div>
         </div>
         <button class="btn btn-primary" onclick="closeCardioPanel()">Guardar cardio</button>
       </div>
@@ -2883,11 +2885,11 @@ body:not(.es-admin) #pane-cuentas{display:none;}
   </div>
   <div id="asignar-cuerpo">
 
-    <label style="font-size:11px;color:var(--muted);">Elige una rutina o crea una nueva</label>
-    <div id="asignar-presets"></div>
+    <label id="asignar-presets-et" style="font-size:11px;color:var(--muted);">Elige una rutina o crea una nueva</label>
+    <div id="asignar-presets" role="group" aria-labelledby="asignar-presets-et"></div>
 
     <div style="height:10px;"></div>
-    <label style="font-size:11px;color:var(--muted);">Nombre con el que la verá tu cliente</label>
+    <label for="asignar-nombre-rutina" style="font-size:11px;color:var(--muted);">Nombre con el que la verá tu cliente</label>
     <input type="text" id="asignar-nombre-rutina" placeholder="Ej: Rutina de agosto" oninput="avisarNombreRepetido()">
     <div id="asignar-aviso-repe"></div>
 
@@ -2980,13 +2982,13 @@ body:not(.es-admin) #pane-cuentas{display:none;}
   <div class="card">
     <div class="section-title">Añadir medición</div>
     <div class="grid2" style="margin-bottom:8px;">
-      <div><label>Semana</label><select id="med-sem"></select></div>
+      <div><label for="med-sem">Semana</label><select id="med-sem"></select></div>
       <!-- Los placeholders eran "30/05/2026", "110" y "113": parecían valores
            ya escritos, no pistas. El de fecha además dice ahora lo que hace de
            verdad si lo dejas vacío (saveMedida pone la de hoy). -->
-      <div><label>Fecha</label><input type="text" id="med-fecha" placeholder="Hoy"></div>
-      <div><label>Peso (kg)</label><input type="text" inputmode="decimal" id="med-peso" placeholder="Ej. 86,4"></div>
-      <div><label>Cintura (cm)</label><input type="text" inputmode="decimal" id="med-cin" placeholder="Ej. 89"></div>
+      <div><label for="med-fecha">Fecha</label><input type="text" id="med-fecha" placeholder="Hoy"></div>
+      <div><label for="med-peso">Peso (kg)</label><input type="text" inputmode="decimal" id="med-peso" placeholder="Ej. 86,4"></div>
+      <div><label for="med-cin">Cintura (cm)</label><input type="text" inputmode="decimal" id="med-cin" placeholder="Ej. 89"></div>
     </div>
     <button class="btn btn-primary" onclick="saveMedida()">Guardar medida</button>
   </div>
@@ -3054,19 +3056,19 @@ body:not(.es-admin) #pane-cuentas{display:none;}
     <details id="reto-nuevo" style="margin-top:10px;">
       <summary style="font-size:12px;color:var(--accent-ink);font-weight:700;cursor:pointer;">+ Crear un reto</summary>
       <div style="margin-top:10px;">
-        <label style="font-size:11px;color:var(--muted);">Cuánto hay que subir</label>
+        <label for="reto-pct" style="font-size:11px;color:var(--muted);">Cuánto hay que subir</label>
         <div class="fila-reto">
           <input type="text" inputmode="numeric" id="reto-pct" value="15" style="max-width:90px;">
           <span style="font-size:13px;color:var(--muted);">% en cada ejercicio</span>
         </div>
         <div style="height:8px;"></div>
-        <label style="font-size:11px;color:var(--muted);">Cuántos días dura</label>
+        <label for="reto-dias" style="font-size:11px;color:var(--muted);">Cuántos días dura</label>
         <div class="fila-reto">
           <input type="text" inputmode="numeric" id="reto-dias" value="7" style="max-width:90px;">
           <span style="font-size:13px;color:var(--muted);">días desde hoy</span>
         </div>
         <div style="height:8px;"></div>
-        <label style="font-size:11px;color:var(--muted);">Se completa al conseguir</label>
+        <label for="reto-meta" style="font-size:11px;color:var(--muted);">Se completa al conseguir</label>
         <div class="fila-reto">
           <input type="text" inputmode="numeric" id="reto-meta" placeholder="todos" style="max-width:90px;">
           <span style="font-size:13px;color:var(--muted);">ejercicios</span>
@@ -3078,7 +3080,7 @@ body:not(.es-admin) #pane-cuentas{display:none;}
           los suyos.
         </div>
         <div style="height:8px;"></div>
-        <label style="font-size:11px;color:var(--muted);">Nombre (opcional)</label>
+        <label for="reto-titulo" style="font-size:11px;color:var(--muted);">Nombre (opcional)</label>
         <input type="text" id="reto-titulo" placeholder="Reto de la semana">
         <div id="reto-msg"></div>
         <button class="btn btn-primary" id="reto-crear" onclick="crearReto()">Proponer el reto</button>
@@ -3120,20 +3122,20 @@ body:not(.es-admin) #pane-cuentas{display:none;}
       crearse su cuenta de entrenador y tener sus propios clientes, separados
       de los tuyos. Cada código sirve para una sola persona.
     </p>
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Para quién es (solo lo ves tú)</label>
+    <label for="alta-nota" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Para quién es (solo lo ves tú)</label>
     <input type="text" id="alta-nota" placeholder="Ej. Laura, gimnasio Vitalia">
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Qué acceso le das</label>
+    <label for="alta-tipo" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Qué acceso le das</label>
     <select id="alta-tipo" onchange="pintarTipoAlta()">
       <option value="cortesia">Cortesía: gratis y sin fecha de fin</option>
       <option value="hasta">Gratis hasta una fecha</option>
       <option value="prueba">Prueba: unos días desde que se registre</option>
     </select>
     <div id="alta-fila-hasta" class="hidden">
-      <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Gratis hasta el día (incluido)</label>
+      <label for="alta-hasta" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Gratis hasta el día (incluido)</label>
       <input type="date" id="alta-hasta">
     </div>
     <div id="alta-fila-dias" class="hidden">
-      <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba</label>
+      <label for="alta-dias" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba</label>
       <div class="fila-reto">
         <input type="text" inputmode="numeric" id="alta-dias" value="30" style="max-width:90px;">
         <span style="font-size:13px;color:var(--muted);">días desde que se registre</span>
@@ -3163,16 +3165,16 @@ body:not(.es-admin) #pane-cuentas{display:none;}
       <input type="checkbox" id="cfg-alta-abierta" style="width:auto;margin:0;flex:none;">
       Alta abierta
     </label>
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba de quien entre solo</label>
+    <label for="cfg-dias-prueba" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba de quien entre solo</label>
     <div class="fila-reto">
       <input type="text" inputmode="numeric" id="cfg-dias-prueba" value="30" style="max-width:90px;">
       <span style="font-size:13px;color:var(--muted);">días desde que se registre</span>
     </div>
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Responsable (sale en la política de privacidad)</label>
+    <label for="cfg-responsable" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Responsable (sale en la política de privacidad)</label>
     <input type="text" id="cfg-responsable" placeholder="Tu nombre o el de tu empresa">
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Correo de contacto</label>
+    <label for="cfg-correo" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Correo de contacto</label>
     <input type="email" id="cfg-correo" placeholder="contacto@ejemplo.com">
-    <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">WhatsApp para «Quiero pagar»</label>
+    <label for="cfg-whatsapp" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">WhatsApp para «Quiero pagar»</label>
     <input type="tel" id="cfg-whatsapp" placeholder="+34 600 000 000">
     <div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:6px;">
       Puedes cambiar estos datos cuando quieras (por ejemplo, al pasar a una
@@ -4048,7 +4050,7 @@ function ponerSync(color,texto){
    ACTUALIZAR EN CADA DESPLIEGUE. Sirve para dos cosas: que se vea qué versión
    hay cargada (GitHub Pages cachea el HTML y es fácil estar probando la de
    ayer sin saberlo) y para detectar que hay una más nueva. */
-const APP_VERSION='2026-11-22 11:11';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
+const APP_VERSION='2026-11-22 17:42';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
 
 const LOCAL_KEY='jhon_db_v2';
 
@@ -6379,18 +6381,20 @@ const mins=keys.reduce((s,n)=>s+(Number(act.sessions[n].cardio?.tiempo)||0),0);
      protagonista de la pestaña y van arriba, en grande. */
   /* Sin ninguna sesión, la racha era un «0» grande justo encima de «Tu progreso
      empieza hoy», que ya dice que ahí aparecerá. Y quien no hace cardio veía
-     dos ceros para siempre: esas dos cifras salen cuando haya algo que contar. */
+     dos ceros para siempre: esas dos cifras salen cuando haya algo que contar.
+     22/11/2026 (auditoría): tampoco «0/12 · 0%» ni la barra vacía bajo el
+     estado vacío; repetían lo mismo con ceros. Salen con la primera sesión. */
   c.innerHTML=`
     ${done?tarjetaRacha():''}
     ${done===0?'<div class="card">'+estadoVacio({icono:'rayo', titulo:'Tu progreso empieza hoy',
       texto:'Registra tu primera sesión y aquí irán apareciendo tu racha, tus récords y las gráficas de cada ejercicio.',
       boton:'Ir a entrenar', accion:"goTo('log')"})+'</div>':''}
-    <div class="stat-grid">
-      ${stat(done+'/'+totalSes,'Sesiones',done>0)}
+    ${done?`<div class="stat-grid">
+      ${stat(done+'/'+totalSes,'Sesiones',true)}
       ${stat(pct+'%','Progreso',pct>0)}
       ${kcal||mins?stat(kcal,'Kcal cardio',kcal>0)+stat(mins+'m','Tiempo cardio',mins>0):''}
     </div>
-    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>`:''}
     ${(()=>{
   const completedWeeks=getActivePlan().filter(w=>w.days.filter(d=>act.sessions[d.s]).length===w.days.length);
   // Con el plan entero hecho no hay semana en curso que enseñar: la tarjeta de
@@ -8961,7 +8965,7 @@ function htmlPropuesta(prop,ns){
   return prop.map((s,i)=>`
     <div class="card" style="background:var(--surface);margin-bottom:8px;">
       <label>Sesión ${i+1}</label>
-      <input type="text" value="${escaparHTML(s.nombre)}" onchange="renombrarPropuesta${ns}(${i},this.value)">
+      <input type="text" aria-label="Nombre de la sesión ${i+1}" value="${escaparHTML(s.nombre)}" onchange="renombrarPropuesta${ns}(${i},this.value)">
       <div style="margin-top:8px;">
         ${s.ex.length?s.ex.map((e,j)=>`
           <div class="plan-linea" style="align-items:center;gap:6px;">
@@ -10651,7 +10655,7 @@ function nrPintarPaso(){
           En cuatro pasos: cuánto dura, cuántos días entrenas, qué ejercicios
           haces cada día y cómo la llamas.
         </div>
-        <label>¿Cuántas semanas quieres el plan?</label>
+        <label for="nr-semanas">¿Cuántas semanas quieres el plan?</label>
         <select id="nr-semanas" onchange="nrSemanas=parseInt(this.value)">
           ${[4,6,8,10,12,16].map(n=>`<option${n===nrSemanas?' selected':''}>${n}</option>`).join('')}
         </select>
@@ -10670,7 +10674,7 @@ function nrPintarPaso(){
         <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
           Montarás cada día una vez y se repetirá en las ${nrSemanas} semanas.
         </div>
-        <label>Días por semana</label>
+        <label for="nr-dias-sem">Días por semana</label>
         <select id="nr-dias-sem" onchange="nrCambiarDias(this.value)">
           ${[1,2,3,4,5,6,7].map(n=>`<option${n===nrDias.length?' selected':''}>${n}</option>`).join('')}
         </select>
@@ -10685,7 +10689,7 @@ function nrPintarPaso(){
     cuerpo.innerHTML=`
       <div class="card">
         <label>¿Qué trabajas este día?</label>
-        <input type="text" value="${escaparHTML(d.nombre)}" placeholder="Torso, Pierna, Full body..."
+        <input type="text" aria-label="¿Qué trabajas este día?" value="${escaparHTML(d.nombre)}" placeholder="Torso, Pierna, Full body..."
                onchange="nrDias[${i}].nombre=this.value.trim()||('Día '+${i+1});nrPintarPaso();">
         ${d.ex.length ? d.ex.map((e,j)=>`
           <div class="sel-ej" style="padding-left:0;padding-right:0;">
@@ -10709,7 +10713,7 @@ function nrPintarPaso(){
   const totalSesiones = conEj.length * nrSemanas;
   cuerpo.innerHTML=`
     <div class="card">
-      <label>${nrParaAsignar ? '¿Con qué nombre la verá tu cliente?' : '¿Cómo se llama tu rutina?'}</label>
+      <label for="nr-name">${nrParaAsignar ? '¿Con qué nombre la verá tu cliente?' : '¿Cómo se llama tu rutina?'}</label>
       <input type="text" id="nr-name" placeholder="Ej: Mi rutina de volumen..." value="${escaparHTML(nrNombre)}"
              onchange="nrNombre=this.value">
       <div class="msg msg-info" style="margin-top:12px;">
@@ -12977,18 +12981,18 @@ function pintarCuentaRol(){
       <div style="font-size:12.5px;line-height:1.5;margin-top:4px;">
         Pasará a <b>entrenador</b>${p.trainerId ? ' y <b>dejará de tener entrenador</b>' : ''}.
         Conserva sus rutinas, medidas y fotos.</div>
-      <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Qué acceso le das</label>
+      <label for="rol-tipo" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Qué acceso le das</label>
       <select id="rol-tipo" onchange="pintarTipoRol()">
         <option value="cortesia">Cortesía: gratis y sin fecha de fin</option>
         <option value="hasta">Gratis hasta una fecha</option>
         <option value="prueba">Prueba: unos días desde hoy</option>
       </select>
       <div id="rol-fila-hasta" class="hidden">
-        <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Gratis hasta el día (incluido)</label>
+        <label for="rol-hasta" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Gratis hasta el día (incluido)</label>
         <input type="date" id="rol-hasta">
       </div>
       <div id="rol-fila-dias" class="hidden">
-        <label style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba</label>
+        <label for="rol-dias" style="font-size:11px;color:var(--muted);display:block;margin-top:10px;">Días de prueba</label>
         <div class="fila-reto">
           <input type="text" inputmode="numeric" id="rol-dias" value="30" style="max-width:90px;">
           <span style="font-size:13px;color:var(--muted);">días desde hoy</span>
@@ -13682,7 +13686,7 @@ function panelAvisoCoach(){
     ${vigente}
     <textarea id="aviso-texto" rows="2" placeholder="${av&&av.texto?'Cambiar el aviso por otro...':'Hoy cambiamos: hazme upper en vez de glúteo.'}"></textarea>
     ${dias.length ? `
-      <label style="margin-top:8px;">Y mándale a esta sesión (opcional)</label>
+      <label for="aviso-sesion" style="margin-top:8px;">Y mándale a esta sesión (opcional)</label>
       <select id="aviso-sesion">
         <option value="">Que siga con la que le toca</option>
         ${dias.map(d => `<option value="${d.s}">Semana ${d.sem} · ${escaparHTML(verSesion(d.name))}</option>`).join('')}

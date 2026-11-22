@@ -3488,6 +3488,32 @@ async function appLista(page, url){
     ok(mejoras.usado, '«Usar los mismos» lo cambia en la sesión, con los kilos de ese ejercicio');
     ok(mejoras.planIntacto && mejoras.avisoFuera, 'sin tocar el plan, y el aviso se va');
 
+    console.log('\n13zza. Auditoría del 22/11/2026: etiquetas, 44 px y Resumen vacío');
+    const aud = await page.evaluate(()=>{
+      const r = {};
+      // Toda etiqueta suelta del HTML apunta a un campo que existe.
+      const sueltas = [...document.querySelectorAll('label')].filter(l =>
+        !l.htmlFor && !l.querySelector('input,select,textarea') && !l.id);
+      r.sueltas = sueltas.map(l => l.textContent.trim().slice(0,25));
+      r.rotas = [...document.querySelectorAll('label[for]')].filter(l => !document.getElementById(l.htmlFor)).map(l => l.htmlFor);
+      r.peso = document.getElementById('med-peso').labels.length === 1;
+      // Botones de 44 px como mínimo.
+      const b = document.createElement('button'); b.className = 'btn btn-primary'; b.textContent = 'x';
+      document.body.appendChild(b); r.btn = b.getBoundingClientRect().height; b.remove();
+      // Resumen sin ninguna sesión: el estado vacío, sin las cifras a cero.
+      const act = getActive(), copia = JSON.stringify(act.sessions); act.sessions = {}; renderResumen();
+      const c = document.getElementById('resumen-content');
+      r.vacio = !!c.querySelector('.vacio-btn') && !c.querySelector('.stat-grid') && !c.querySelector('.prog-bar');
+      act.sessions = JSON.parse(copia); renderResumen();
+      r.pitido = !/a las 0:00/.test(document.getElementById('cfg-sonido').closest('label').textContent);
+      return r;
+    });
+    ok(aud.sueltas.length === 0, 'ninguna etiqueta suelta sin su campo: '+aud.sueltas.join(', '));
+    ok(aud.rotas.length === 0 && aud.peso, 'cada for= apunta a un campo (Peso incluido): '+aud.rotas.join(', '));
+    ok(aud.btn >= 44, 'los botones .btn miden 44 px o más: '+aud.btn);
+    ok(aud.vacio, 'Resumen vacío: «Ir a entrenar» sin «0/12», «0%» ni barra');
+    ok(aud.pitido, 'el pitido ya no dice «a las 0:00»');
+
     console.log('\n14. Nada ha reventado por el camino');
     ok(errores.length === 0, errores.length ? 'errores en consola: '+errores.join(' | ')
                                             : 'ni un error de JavaScript');
