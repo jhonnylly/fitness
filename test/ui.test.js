@@ -2513,6 +2513,37 @@ async function appLista(page, url){
     ok(ojo.otraVez === 'password', 'y al tocarlo otra vez se vuelve a ocultar');
     ok(ojo.alCerrar === 'password', 'si se cierra la cuenta con ella a la vista, se oculta sola');
 
+    console.log('\n13q2. Recuperar la contraseña, a la vista en los dos modos');
+    /* 03/12/2026: un entrenador cambió de móvil sin recordar la contraseña y
+       nadie se acordaba de que se podía recuperar (era un enlace de 12 px que
+       solo salía al iniciar sesión). No se manda ningún correo de verdad: se
+       sustituye recuperarContrasena para ver solo a qué modo lleva. */
+    const olvide = await page.evaluate(()=>{
+      const panel = document.getElementById('auth-panel');
+      if(panel.classList.contains('hidden')) toggleAuthPanel();
+      const btn = document.getElementById('olvide-btn');
+      const v = el => !!(el && el.offsetParent !== null);
+      const original = window.recuperarContrasena;
+      let llamadas = 0;
+      window.recuperarContrasena = async () => { llamadas++; };
+      const r = {};
+      setAuthTab('login');
+      r.login = { ve: v(btn), texto: btn.textContent, alto: btn.getBoundingClientRect().height };
+      setAuthTab('register');
+      r.registro = { ve: v(btn), texto: btn.textContent };
+      btn.click();
+      r.trasPulsar = { boton: document.getElementById('auth-submit').textContent, llamadas };
+      window.recuperarContrasena = original;
+      toggleAuthPanel();
+      return r;
+    });
+    ok(olvide.login.ve && olvide.login.texto === '¿Has olvidado la contraseña?' && olvide.login.alto >= 44,
+       'al iniciar sesión se ve «¿Has olvidado la contraseña?», con 44 px para el dedo');
+    ok(olvide.registro.ve && /Ya tienes cuenta/.test(olvide.registro.texto),
+       'en «Registrarme» también sale, pensado para quien ya tiene cuenta');
+    ok(olvide.trasPulsar.boton === 'Iniciar sesión' && olvide.trasPulsar.llamadas === 1,
+       'y al pulsarlo desde ahí pasa a «Iniciar sesión» y pide el enlace');
+
     console.log('\n13r. Cambiar el rol de una cuenta (panel del admin)');
     /* Jhon (15/09): pasar un cliente a entrenador y al revés, solo él. Quien
        manda son las reglas (rules §11); aquí, el cálculo del acceso y lo que

@@ -831,6 +831,15 @@ select:focus,textarea:focus,input:not([type=checkbox]):not([type=radio]):not([ty
 /* Contraseña con ojo: el botón va DENTRO del campo, y el campo deja hueco a la
    derecha para que lo escrito no quede debajo del icono. */
 .campo-clave{position:relative;}
+/* Recuperar la contraseña (03/12/2026): antes era un enlace de 12 px que solo
+   salía en «Iniciar sesión». Un entrenador cambió de móvil, no recordaba la
+   contraseña y nadie se acordaba de que existía. Ahora es un botón de 44 px de
+   alto y también sale en «Registrarme», que es donde acaba quien no puede
+   entrar y cree que tiene que hacerse una cuenta nueva. */
+.olvide-fila{display:flex;justify-content:flex-end;margin-top:2px;}
+.olvide-btn{background:none;border:0;min-height:44px;padding:0 2px;font:inherit;font-size:14px;
+  font-weight:700;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;
+  cursor:pointer;text-align:right;}
 .campo-clave input{padding-right:48px;}
 .ver-clave{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:40px;padding:0;
   border:none;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;}
@@ -2042,11 +2051,10 @@ body:not(.es-admin) #pane-cuentas{display:none;}
           <button type="button" class="ver-clave" id="ver-clave" onmousedown="event.preventDefault()" onclick="alternarVerClave()"
                   aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
-        <!-- Solo al iniciar sesión: en el registro no tiene sentido. Lo esconde
-             setAuthTab(). -->
-        <div id="olvide-fila" style="margin-top:6px;text-align:right;">
-          <a href="#" onclick="recuperarContrasena();return false;"
-             style="font-size:12px;color:var(--accent-ink);font-weight:700;">¿Has olvidado la contraseña?</a>
+        <!-- En los dos modos. En «Registrarme» cambia el texto (lo pone
+             setAuthTab()) y lleva a «Iniciar sesión» antes de mandar el enlace. -->
+        <div id="olvide-fila" class="olvide-fila">
+          <button type="button" id="olvide-btn" class="olvide-btn" onclick="olvideContrasena()">¿Has olvidado la contraseña?</button>
         </div>
 
         <div id="register-extra" class="hidden">
@@ -4050,7 +4058,7 @@ function ponerSync(color,texto){
    ACTUALIZAR EN CADA DESPLIEGUE. Sirve para dos cosas: que se vea qué versión
    hay cargada (GitHub Pages cachea el HTML y es fácil estar probando la de
    ayer sin saberlo) y para detectar que hay una más nueva. */
-const APP_VERSION='2026-11-22 21:38';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
+const APP_VERSION='2026-12-03 17:42';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
 
 const LOCAL_KEY='jhon_db_v2';
 
@@ -8570,7 +8578,7 @@ async function comprobarVersionNueva(avisar){
   try{
     const resp=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});
     const texto=await resp.text();
-    const m=texto.match(/const APP_VERSION='([^']+)'/);
+    const m=texto.match(/const APP_VERSION='2026-12-03 17:42']+)'/);
     versionPublicada=(m&&m[1]!==APP_VERSION)?m[1]:null;
     ultimaComprobacionVersion=Date.now();
     pintarVersion();
@@ -11537,7 +11545,7 @@ function showMsg(text, ok){
 
 function translateAuthError(code){
   const map = {
-    'auth/email-already-in-use':'Ese correo ya tiene una cuenta.',
+    'auth/email-already-in-use':'Ese correo ya tiene una cuenta. Entra por «Iniciar sesión» y, si no recuerdas la contraseña, pulsa «¿Has olvidado la contraseña?».',
     'auth/invalid-email':'Correo no válido.',
     'auth/weak-password':'La contraseña debe tener al menos 6 caracteres.',
     'auth/invalid-credential':'Correo o contraseña incorrectos.',
@@ -11560,8 +11568,10 @@ window.setAuthTab = function(mode){
   $('register-extra').classList.toggle('hidden', mode !== 'register');
   $('auth-password').setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
   $('auth-submit').textContent = mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
-  const olvide = $('olvide-fila');
-  if(olvide) olvide.style.display = (mode === 'login') ? 'block' : 'none';
+  const olvide = $('olvide-btn');
+  if(olvide) olvide.textContent = (mode === 'login')
+    ? '¿Has olvidado la contraseña?'
+    : '¿Ya tienes cuenta y no recuerdas la contraseña?';
   $('auth-msg').innerHTML = '';
 };
 
@@ -11572,6 +11582,13 @@ window.setAuthTab = function(mode){
    Se responde LO MISMO exista o no la cuenta. Si dijéramos "ese correo no está
    registrado", cualquiera podría averiguar quién tiene cuenta probando
    direcciones. Firebase avisa del intento igual, pero solo al dueño del buzón. */
+/* Desde «Registrarme» primero se pasa a «Iniciar sesión»: quien tiene cuenta
+   tiene que acabar ahí con su contraseña nueva, no creando otra. */
+window.olvideContrasena = function(){
+  if(authMode !== 'login') setAuthTab('login');
+  return recuperarContrasena();
+};
+
 window.recuperarContrasena = async function(){
   let email = $('auth-email').value.trim();
   if(!email){
