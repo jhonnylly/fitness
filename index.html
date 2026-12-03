@@ -2177,6 +2177,29 @@ body:not(.es-admin) #pane-cuentas{display:none;}
         <button class="btn btn-secondary" onclick="doLogout()">Cerrar sesión</button>
       </div>
 
+      <!-- Cambiar la contraseña (03/12/2026). Hacía falta para quien entra con
+           una contraseña provisional que le puso el administrador. Firebase
+           pide la actual: así nadie con el móvil desbloqueado en la mano puede
+           cambiarla. Se pliega para no ocupar la pantalla. Usa style.display,
+           no .hidden (esa clase no es genérica en este CSS). -->
+      <div class="card">
+        <div id="clave-msg"></div>
+        <button type="button" class="btn btn-secondary" id="clave-abrir" onclick="abrirCambioClave()"
+                aria-expanded="false" aria-controls="clave-form" style="margin-top:0;">Cambiar contraseña</button>
+        <div id="clave-form" style="display:none;">
+          <label for="clave-actual">Contraseña actual</label>
+          <input type="password" id="clave-actual" autocomplete="current-password">
+          <div style="height:8px;"></div>
+          <label for="clave-nueva">Contraseña nueva</label>
+          <input type="password" id="clave-nueva" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+          <div style="height:8px;"></div>
+          <label for="clave-repite">Repite la nueva</label>
+          <input type="password" id="clave-repite" autocomplete="new-password">
+          <button type="button" class="btn btn-primary" id="clave-guardar" onclick="cambiarContrasena()">Guardar contraseña nueva</button>
+          <button type="button" class="btn btn-secondary" onclick="cerrarCambioClave()">Cancelar</button>
+        </div>
+      </div>
+
       <!-- Dónde se están guardando los datos ahora mismo. -->
       <div id="sync-estado"></div>
 
@@ -4058,7 +4081,7 @@ function ponerSync(color,texto){
    ACTUALIZAR EN CADA DESPLIEGUE. Sirve para dos cosas: que se vea qué versión
    hay cargada (GitHub Pages cachea el HTML y es fácil estar probando la de
    ayer sin saberlo) y para detectar que hay una más nueva. */
-const APP_VERSION='2026-12-03 17:42';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
+const APP_VERSION='2026-12-03 18:27';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
 
 const LOCAL_KEY='jhon_db_v2';
 
@@ -8578,7 +8601,7 @@ async function comprobarVersionNueva(avisar){
   try{
     const resp=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});
     const texto=await resp.text();
-    const m=texto.match(/const APP_VERSION='2026-12-03 17:42']+)'/);
+    const m=texto.match(/const APP_VERSION='([^']+)'/);
     versionPublicada=(m&&m[1]!==APP_VERSION)?m[1]:null;
     ultimaComprobacionVersion=Date.now();
     pintarVersion();
@@ -11332,7 +11355,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  onAuthStateChanged, signOut, updateProfile, sendPasswordResetEmail
+  onAuthStateChanged, signOut, updateProfile, sendPasswordResetEmail,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {
   getFirestore, doc, setDoc, getDoc, updateDoc, collection, getDocs, deleteDoc,
@@ -11719,7 +11743,53 @@ window.submitAuth = async function(){
   }
 };
 
-window.doLogout = function(){ signOut(auth); };
+window.doLogout = function(){ cerrarCambioClave(); mensajeClave(''); signOut(auth); };
+
+/* Cambiar la contraseña con la sesión iniciada. Firebase exige haber entrado
+   hace poco; en vez de esperar ese error, se vuelve a comprobar la actual
+   siempre (reauthenticate), que además confirma que es su dueño. */
+function mensajeClave(texto, ok){
+  $('clave-msg').innerHTML = texto ? `<div class="msg ${ok?'msg-ok':'msg-err'}">${texto}</div>` : '';
+}
+window.abrirCambioClave = function(){
+  $('clave-form').style.display = 'block';
+  $('clave-abrir').style.display = 'none';
+  $('clave-abrir').setAttribute('aria-expanded', 'true');
+  mensajeClave('');
+  $('clave-actual').focus();
+};
+window.cerrarCambioClave = function(){
+  ['clave-actual','clave-nueva','clave-repite'].forEach(id => { $(id).value = ''; });
+  $('clave-form').style.display = 'none';
+  $('clave-abrir').style.display = '';
+  $('clave-abrir').setAttribute('aria-expanded', 'false');
+};
+window.cambiarContrasena = async function(){
+  const actual = $('clave-actual').value, nueva = $('clave-nueva').value, repite = $('clave-repite').value;
+  if(!actual || !nueva){ mensajeClave('Escribe la contraseña actual y la nueva.'); return; }
+  if(nueva.length < 6){ mensajeClave('La nueva debe tener al menos 6 caracteres.'); return; }
+  if(nueva !== repite){ mensajeClave('Las dos contraseñas nuevas no coinciden.'); return; }
+  if(nueva === actual){ mensajeClave('La nueva es igual que la actual.'); return; }
+  const user = auth.currentUser;
+  if(!user || !user.email){ mensajeClave('Vuelve a iniciar sesión e inténtalo otra vez.'); return; }
+  const btn = $('clave-guardar'), texto = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try{
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, actual));
+    await updatePassword(user, nueva);
+    cerrarCambioClave();
+    mensajeClave('Contraseña cambiada. La próxima vez entra con la nueva.', true);
+  }catch(e){
+    const c = e && e.code;
+    if(c === 'auth/invalid-credential' || c === 'auth/wrong-password'){
+      mensajeClave('La contraseña actual no es correcta.');
+    }else{
+      mensajeClave(translateAuthError(c || 'desconocido'));
+    }
+  }finally{
+    btn.disabled = false; btn.textContent = texto;
+  }
+};
 
 /* Tres estados posibles: fuera, dentro-sin-perfil y dentro. */
 function pintarSesion(user){

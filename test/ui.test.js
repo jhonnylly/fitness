@@ -2544,6 +2544,38 @@ async function appLista(page, url){
     ok(olvide.trasPulsar.boton === 'Iniciar sesión' && olvide.trasPulsar.llamadas === 1,
        'y al pulsarlo desde ahí pasa a «Iniciar sesión» y pide el enlace');
 
+    console.log('\n13q3. Cambiar la contraseña desde Ajustes');
+    /* 03/12/2026: para quien entra con una contraseña provisional. Aquí no hay
+       sesión, así que solo se prueban el plegado y las comprobaciones que van
+       antes de llamar a Firebase (ninguna de estas llega a la red). */
+    const clave = await page.evaluate(async ()=>{
+      const $ = id => document.getElementById(id);
+      const r = { plegado: $('clave-form').style.display };
+      abrirCambioClave();
+      r.abierto = { form: $('clave-form').style.display, boton: $('clave-abrir').style.display,
+                    expandido: $('clave-abrir').getAttribute('aria-expanded') };
+      const probar = async (a, n, rep) => {
+        $('clave-actual').value = a; $('clave-nueva').value = n; $('clave-repite').value = rep;
+        await cambiarContrasena();
+        return $('clave-msg').textContent;
+      };
+      r.vacia = await probar('', '', '');
+      r.corta = await probar('vieja123', '123', '123');
+      r.distintas = await probar('vieja123', 'nueva123', 'nueva124');
+      r.igual = await probar('vieja123', 'vieja123', 'vieja123');
+      cerrarCambioClave();
+      r.cerrado = { form: $('clave-form').style.display, boton: $('clave-abrir').style.display,
+                    limpio: !$('clave-actual').value && !$('clave-nueva').value };
+      return r;
+    });
+    ok(clave.plegado === 'none' && clave.abierto.form === 'block' && clave.abierto.boton === 'none'
+       && clave.abierto.expandido === 'true', 'empieza plegado y el botón lo despliega');
+    ok(/actual y la nueva/.test(clave.vacia) && /6 caracteres/.test(clave.corta)
+       && /no coinciden/.test(clave.distintas) && /igual que la actual/.test(clave.igual),
+       'avisa de lo que falta, de la nueva corta, de que no coinciden y de que es la misma');
+    ok(clave.cerrado.form === 'none' && clave.cerrado.boton === '' && clave.cerrado.limpio,
+       'al cancelar se pliega y borra lo escrito');
+
     console.log('\n13r. Cambiar el rol de una cuenta (panel del admin)');
     /* Jhon (15/09): pasar un cliente a entrenador y al revés, solo él. Quien
        manda son las reglas (rules §11); aquí, el cálculo del acceso y lo que
