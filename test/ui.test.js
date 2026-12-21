@@ -3709,6 +3709,20 @@ async function appLista(page, url){
       ok(ms.limpio && ms.reabierta === '2 de 9', '🔴 lo guardado queda como siempre, sin campos nuevos: '+ms.reabierta);
     }
 
+    console.log('\n13zc. Cada vídeo con su ejercicio');
+    const vids = await page.evaluate(async ()=>{
+      const v = n => buscarImagenEjercicio(n, VIDEO_EJERCICIO) || '-';
+      const faltan = [];
+      for(const f of new Set(Object.values(VIDEO_EJERCICIO))) for(const x of ['.mp4','.jpg'])
+        if(!(await fetch('videos/ejercicios/'+f+x, {method:'HEAD'})).ok) faltan.push(f+x);
+      return { faltan,
+        con: ['Jalón al pecho','Remo polea baja','Remo mancuerna a una mano','Curl bíceps invertido','Curl bíceps barra Z','Curl concentrado','Fondos en paralelas','Press francés barra'].map(v),
+        sin: ['Fondos en banco','Fondos capitán','Jalón agarre estrecho','Curl bíceps barra','Press banca inclinado','Remo barra'].map(v) };
+    });
+    ok(!vids.faltan.length, 'todos los vídeos y sus portadas existen'+(vids.faltan.length?': faltan '+vids.faltan.join(', '):''));
+    ok(vids.con.every(x=>x!=='-') && new Set(vids.con).size === 8, 'los del día 2, fondos y press francés, cada uno el suyo');
+    ok(vids.sin.every(x=>x==='-'), '🔴 y los ejercicios parecidos no enseñan el vídeo de otro: '+vids.sin.join(','));
+
     console.log('\n14. Nada ha reventado por el camino');
     ok(errores.length === 0, errores.length ? 'errores en consola: '+errores.join(' | ')
                                             : 'ni un error de JavaScript');
