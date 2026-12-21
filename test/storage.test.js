@@ -101,6 +101,7 @@ const puente = `
   sugerenciasEjercicio, tieneFotoEjercicio, diasConEjercicio, renombrarEnPlan, moverUnidad,
   claveEjercicio, claveEjercicioLaxa, buscarImagenEjercicio, serieDeCargas, getPrevKgs,
   ejerciciosDeRutina, progresoReto,
+  diasEquivalentes, aplicarDiaEditado, ejerciciosHechosEnDia,
   cambiosRecordados, sinPeso, serieDeRepeticiones, unidadReps, recordsDeSesion,
   leerDecisionSync, guardarDecisionSync,
   PRESET_ROUTINES, PLAN,
@@ -1084,6 +1085,34 @@ const ok = (cond, msg) => {
      'lo que no está devuelve null, no una imagen de otro ejercicio');
   ok(app.buscarImagenEjercicio('Sentadilla', null) === null, 'sin librería cargada no revienta');
   ok(app.buscarImagenEjercicio('', mapa) === null, 'un nombre vacío no casa con nada');
+
+  console.log('\n19b. el mismo día en las demás semanas (21/12/2026)');
+  {
+    const d = (s, n, ex) => ({ s, name:'S'+s+' · '+n, type:n, ex: ex.map(e => [e,'4×10']) });
+    const nueva = () => ({ sessions:{ 1:{ date:'1/12/2026', exercises:[
+        { name:'Apertura polea', sets:[{kg:10,reps:'12'},{kg:10,reps:'12'}] }, { name:'Remo', sets:[{kg:'',reps:''}] }] } }, plan:[
+      { num:1, days:[d(1,'Pierna',['Prensa','Fondos']), d(2,'Torso',['Fondos']), d(3,'Pierna',['Hack'])] },
+      { num:2, days:[d(4,'Pierna',['Prensa','Fondos']), d(5,'Torso',['Fondos']), d(6,'Pierna',['Hack'])] },
+      { num:3, days:[d(7,'Torso',['Fondos'])] } ] });
+    let r = nueva();
+    const ids = s => app.diasEquivalentes(r, s).map(x => x.s).join(',');
+    ok(ids(5) === '2,5,7', 'Torso casa con Torso: '+ids(5));
+    ok(ids(6) === '3,6', 'con dos Pierna por semana, la segunda casa con la segunda: '+ids(6));
+    ok(ids(99) === '', 'una sesión que no existe, con ninguna');
+    ok(app.renombrarEnPlan(r,'Fondos','Dips',app.diasEquivalentes(r,2)) === 3 && r.plan[0].days[0].ex[1][0] === 'Fondos',
+       '🔴 cambiar un ejercicio en un día no lo cambia en los demás días');
+    r.plan[0].days[0].ex[0] = ['Apertura polea','4×45s'];
+    ok(JSON.stringify(app.ejerciciosHechosEnDia(r,4).ex) === '[["Apertura polea","2×12"]]', 'lo hecho sale en repeticiones aunque el plan viejo pusiera segundos');
+    const ses = JSON.stringify(r.sessions), dia1 = JSON.stringify(r.plan[0].days[0].ex);
+    ok(app.aplicarDiaEditado(r,4,'Pierna fuerte',[['Sentadilla','5×5','Baja lento']],true) === 1, 'solo cambia las semanas sin registrar');
+    ok(JSON.stringify(r.plan[0].days[0].ex) === dia1 && JSON.stringify(r.sessions) === ses, '🔴 lo registrado se queda igual');
+    ok(r.plan[0].days[0].name === 'S1 · Pierna fuerte' && r.plan[1].days[0].name === 'S4 · Pierna fuerte' && r.plan[1].days[2].name === 'S6 · Pierna',
+       'el nombre cambia en los iguales y conserva su número');
+    ok(r.plan[1].days[0].ex[0][2] === 'Baja lento', 'y la indicación del entrenador se conserva');
+    r = nueva();
+    app.aplicarDiaEditado(r,5,'Solo este',[['Remo','3×10']],false);
+    ok(r.plan[1].days[1].name === 'S5 · Solo este' && r.plan[0].days[1].name === 'S2 · Torso' && r.plan[2].days[0].ex[0][0] === 'Fondos', 'sin marcar «todas», solo cambia ese día');
+  }
 
   console.log('\n20. mejoras sacadas de los datos de Jhon (02/11/2026)');
   {

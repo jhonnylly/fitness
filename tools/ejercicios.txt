@@ -1,5 +1,5 @@
 # Librería de imágenes de ejercicios
-# 153 ejercicios del catálogo, uno por imagen (los alias comparten la del suyo)
+# 163 ejercicios del catálogo, uno por imagen (los alias comparten la del suyo)
 # Fuente: las 7 rutinas del código + las 45 sesiones registradas de Jhon
 # 24/09/2026: se mudó aquí desde ~/fitness-ejercicios.txt, que vivía fuera del
 # repo y no tenía copia ninguna. Se edita a mano y la lee `npm run imagenes`.
@@ -11,14 +11,17 @@
 # fichero  <TAB>  nombre canónico  <TAB>  alias
 
 
+abdominales	Abdominales
 abdominales_oblicuos	Abdominales oblicuos	Abdominales oblicuos (russian twist)
 abduccion_de_cadera	Abducción de cadera
 abductores	Abductores
 abductores_en_maquina	Abductores en máquina
 abductores_en_polea	Abductores en polea
+aductores	Aductores
 aductores_en_maquina	Aductores en máquina
 aductores_en_polea	Aductores en polea
 apertura_horizontal_maquina	Apertura horizontal máquina
+apertura_superior_polea	Apertura superior polea
 aperturas_con_mancuernas	Aperturas con mancuernas
 aperturas_inversas_en_maquina	Aperturas inversas en máquina	Pec deck inverso
 belt_squat	Belt squat
@@ -27,6 +30,7 @@ burpees	Burpees
 caminadora	Caminadora
 caminadora_inclinada	Caminadora inclinada
 caminar_de_talones	Caminar de talones
+copa_pectoral	Copa pectoral
 cruces_inversos_en_polea	Cruces inversos en polea
 cruces_polea	Cruces polea
 cruces_polea_alta	Cruces polea alta
@@ -37,6 +41,7 @@ curl_barra_z	Curl barra z
 curl_biceps	Curl bíceps
 curl_biceps_barra	Curl bíceps barra	Curl bíceps Barra | Curl bíceps con barra
 curl_biceps_barra_z	Curl bíceps barra Z
+curl_biceps_invertido	Curl bíceps invertido
 curl_biceps_mancuerna	Curl bíceps mancuerna
 curl_biceps_maquina	Curl bíceps máquina
 curl_concentrado	Curl concentrado
@@ -56,6 +61,7 @@ curl_martillo_alternado	Curl martillo alternado
 curl_nordico	Curl nórdico
 curl_predicador	Curl predicador	Curl scott
 dead_bug	Dead bug
+deltoide	Deltoide
 dominadas	Dominadas	Dominadas (o jalón al pecho)
 dominadas_agarre_neutro	Dominadas agarre neutro
 dominadas_lastradas	Dominadas lastradas
@@ -69,6 +75,7 @@ elevacion_de_puntas	Elevación de puntas
 elevaciones_frontales	Elevaciones frontales
 elevaciones_laterales	Elevaciones laterales
 elevaciones_laterales_en_polea	Elevaciones laterales en polea
+encogimiento_de_hombros	Encogimiento de hombros
 encogimientos_con_barra	Encogimientos con barra
 encogimientos_con_mancuernas	Encogimientos con mancuernas
 extension_de_cadera	Extensión de cadera
@@ -99,6 +106,7 @@ mountain_climbers	Mountain climbers
 pajaros_con_mancuernas	Pájaros con mancuernas	Elevaciones posteriores
 pallof_press	Pallof press
 paseo_del_granjero	Paseo del granjero
+patada_de_gluteo_en_maquina	Patada de glúteo en máquina
 patada_de_gluteo_en_polea	Patada de glúteo en polea
 patada_de_triceps	Patada de tríceps
 perfect_squat_machine	Perfect Squat machine
@@ -161,6 +169,8 @@ triceps_polea_alta	Tríceps Polea Alta
 triceps_polea_cuerda	Tríceps polea cuerda
 triceps_sobre_cabeza	Tríceps sobre cabeza
 v_squat	V-Squat
+v_squat_hammer	V-Squat hammer
+v_squat_hammer_strength	V Squat - Hammer Strength
 zancada	Zancada
 zancada_caminando	Zancada caminando	Zancada caminando (mancuernas)
 zancada_kettlebell	Zancada kettlebell

@@ -173,6 +173,7 @@ module.exports = {
      - Remo al mentón: trapecio y deltoides a la par, con el bíceps de apoyo.
      - Paseo del granjero: el trapecio aguanta los hombros abajo; agarre y
        abdomen trabajan de verdad. */
+  encogimiento_de_hombros:     [['trapecio'], ['antebrazo']],
   encogimientos_con_barra:     [['trapecio'], ['antebrazo']],
   encogimientos_con_mancuernas:[['trapecio'], ['antebrazo']],
   remo_al_menton:              [['trapecio', 'deltoides'], ['biceps']],
@@ -207,6 +208,16 @@ module.exports = {
   curl_de_muneca:              [['antebrazo'], []],
   curl_de_muneca_inverso:      [['antebrazo'], []],
   curl_invertido:              [['antebrazo', 'biceps'], []],
+  // 21/12/2026: nombres que Jhon escribió entrenando y salían sin foto.
+  abdominales: [['abdominal'], []],
+  aductores: [['aductor'], []],
+  apertura_superior_polea: [['pectoral'], ['deltoides']],
+  copa_pectoral: [['pectoral'], ['deltoides']],
+  curl_biceps_invertido: [['antebrazo', 'biceps'], []],
+  deltoide: [['deltoides'], ['triceps']],
+  patada_de_gluteo_en_maquina: [['gluteo'], ['isquios']],
+  v_squat_hammer: [['cuadriceps', 'gluteo'], ['isquios']],
+  v_squat_hammer_strength: [['cuadriceps', 'gluteo'], ['isquios']],
   elevacion_de_gemelo_sentado: [['gemelo'], []],
   gemelo_en_prensa:            [['gemelo'], []],
   elevacion_de_gemelo_en_maquina: [['gemelo'], []],

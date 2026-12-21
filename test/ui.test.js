@@ -2955,9 +2955,9 @@ async function appLista(page, url){
        '🔴 con un nombre sin foto se avisa en vez de dejar el hueco vacío, y el nombre se respeta');
     ok(renom.esperaAElegir.aviso === '' && renom.esperaAElegir.talCual,
        'con parecidos del catálogo, primero elige nombre (o "Dejar" el suyo) y no sale aún la pregunta');
-    ok(renom.pregunta.botones === 2 && /toda la rutina/i.test(renom.pregunta.texto)
-       && /Solo en esta sesión/i.test(renom.pregunta.texto) && renom.pregunta.diasAntes > 0,
-       'y pregunta si cambiarlo solo en la sesión o en toda la rutina');
+    ok(renom.pregunta.botones >= 2 && /En este día, todas las semanas/i.test(renom.pregunta.texto)
+       && /Solo hoy/i.test(renom.pregunta.texto) && renom.pregunta.diasAntes > 0,
+       'y pregunta si cambiarlo solo hoy o en este día todas las semanas');
     ok(renom.planAntes === 0 && renom.tras.enPlan === renom.pregunta.diasAntes && renom.tras.viejoEnPlan === 0,
        'al elegir "toda la rutina", el plan pasa a llamarlo como el nuevo en todos sus días');
     ok(renom.tras.avisoCerrado, 'y el aviso desaparece al decidir');
@@ -2968,8 +2968,8 @@ async function appLista(page, url){
     ok(renom.trasSug.dias2 > 0 && renom.trasSug.aviso.includes(renom.trasSug.orig2)
        && renom.trasSug.aviso.includes(renom.trasSug.sug) && !/remo en maq/.test(renom.trasSug.aviso),
        '🔴 tras la sugerencia, pregunta con el nombre del plan y el elegido, no con lo escrito a medias');
-    ok(/toda la rutina/i.test(renom.otraVez),
-       '🔴 tras "Solo en esta sesión", otro cambio vuelve a ofrecer "toda la rutina"');
+    ok(/¿Dónde lo cambio\?/i.test(renom.otraVez),
+       '🔴 tras "Solo hoy", otro cambio vuelve a preguntar dónde');
     ok(renom.planFinal.nuevo > 0 && renom.planFinal.viejo === 0 && renom.planFinal.aMedias === 0,
        'y "toda la rutina" cambia el nombre del plan por el bueno');
     ok(renom.lapiz.hay && renom.lapiz.visible && renom.lapiz.enfoca,
@@ -3576,6 +3576,76 @@ async function appLista(page, url){
     ok(aud.btn >= 44, 'los botones .btn miden 44 px o más: '+aud.btn);
     ok(aud.vacio, 'Resumen vacío: «Ir a entrenar» sin «0/12», «0%» ni barra');
     ok(aud.pitido, 'el pitido ya no dice «a las 0:00»');
+
+    console.log('\n13z. Editar un día del plan y cambiar nombres (21/12/2026)');
+    const ed = await page.evaluate(async ()=>{
+      if(STORAGE.backend.name !== 'local') return { saltado:true };   // nunca contra la nube
+      const tic = () => new Promise(r=>setTimeout(r,60));
+      const antesDB = JSON.stringify(DB);
+      const r = {};
+      const ex = l => l.map(n => [n,'4×10']);
+      const semana = (num,s) => ({num, title:'Semana '+num, days:[
+        {s, name:'S'+s+' · Push', type:'Push', ex:ex(['Jalón al pecho','Fondos'])},
+        {s:s+1, name:'S'+(s+1)+' · Pull', type:'Pull', ex:ex(['Fondos','Remo barra'])}]});
+      DB.routines.push({id:'r_ed', name:'Vieja', medidas:[], plan:[semana(1,1),semana(2,3),semana(3,5)],
+        sessions:{1:{date:'1/12/2026', rest:90, exercises:[
+          {name:'Dominadas', sets:[{kg:0,reps:'8'},{kg:0,reps:'8'},{kg:0,reps:'6'}]},
+          {name:'Plancha', sets:[{kg:0,reps:'45'}]},
+          {name:'Remo barra', sets:[{kg:'',reps:''}]}]}}});
+      DB.activeRoutine='r_ed'; save(); buildSessionList();
+      const act = getActive(), dlg = document.getElementById('pregunta');
+      const escribe = async v => { await tic(); dlg.querySelector('input').value = v; dlg.querySelector('.pregunta-si').click(); await tic(); };
+
+      renombrarRutina('r_ed'); await escribe('Mi frecuencia 1');
+      r.rutina = act.name + '|' + document.getElementById('rut-nombre').textContent;
+      openWeekDetail(2); renombrarSemana(2); await escribe('Fuerte');
+      r.semana = act.plan[1].title;
+      renombrarSemana(2); await tic(); dlg.querySelector('.pregunta-no').click(); await tic();
+      r.cancelar = act.plan[1].title === 'Fuerte';
+
+      openSession(3); abrirEditorDia(3); await tic();
+      edUsarHecho();
+      r.hecho = JSON.stringify(editorDia.ex);
+      r.sinTocar = act.plan[1].days[0].ex.length === 2;
+      edEsquema(0); await escribe('5x6');
+      r.esquema = editorDia.ex[0][1];
+      editorDia.nombre = 'Espalda <b>'; pintarEditorDia();
+      edSubir(1); edQuitar(0);
+      await guardarEditorDia(); await tic();
+      r.nombres = act.plan.flatMap(w=>w.days.map(d=>d.name)).join(',');
+      r.ex = act.plan.map(w=>w.days[0].ex.map(e=>e.join(' ')).join('+')).join(' / ');
+      r.otroDia = act.plan.every(w=>w.days[1].ex.length===2 && w.days[1].type==='Pull');
+      r.abierta = curEx.map(e=>e.name).join(',') + '|' + document.getElementById('form-title').textContent;
+      r.cerrado = document.getElementById('editar-dia-panel').classList.contains('hidden');
+      // "Fondos" estaba en los dos días: cambiarlo en el de Pull no toca el resto.
+      openSession(4); openExDetail(0); await tic();
+      usarNombreSugerido('Remo polea baja'); await tic();
+      aplicarRenombrado('dia');
+      r.soloDia = act.plan.map(w=>w.days[1].ex[0][0]).join(',') + '|' + act.plan[0].days[0].ex[1][0];
+      closeExDetail(); closeForm();
+      DB = JSON.parse(antesDB); save(); localStorage.removeItem('borradores'); buildSessionList(); updateHome();
+      return r;
+    });
+    if(!ed.saltado){
+      ok(ed.rutina === 'Mi frecuencia 1|Mi frecuencia 1', 'la rutina se renombra desde Entrenar: '+ed.rutina);
+      ok(ed.semana === 'Fuerte' && ed.cancelar, 'y la semana; cancelar no cambia nada');
+      ok(ed.hecho === '[["Dominadas","3×8"],["Plancha","1×45s"]]', '«Poner lo que hice» saca los ejercicios con series hechas: '+ed.hecho);
+      ok(ed.sinTocar, 'y hasta Guardar el plan no se toca');
+      ok(ed.esquema === '5×6', 'las series se escriben con la x del teclado: '+ed.esquema);
+      ok(ed.nombres === 'S1 · Espalda <b>,S2 · Pull,S3 · Espalda <b>,S4 · Pull,S5 · Espalda <b>,S6 · Pull', 'el nombre cambia en ese día de todas las semanas');
+      ok(ed.ex === 'Jalón al pecho 4×10+Fondos 4×10 / Dominadas 5×6 / Dominadas 5×6', '🔴 los ejercicios cambian donde no hay nada registrado, y lo hecho no se toca: '+ed.ex);
+      ok(ed.otroDia, 'los demás días se quedan igual');
+      ok(ed.abierta === 'Dominadas|Sesión 3 · Espalda <b>' && ed.cerrado, 'la sesión abierta se repinta con lo nuevo: '+ed.abierta);
+      ok(ed.soloDia === 'Remo polea baja,Remo polea baja,Remo polea baja|Fondos', '🔴 cambiar un ejercicio «en este día» no toca los otros días: '+ed.soloDia);
+    }
+    const f1 = await page.evaluate(()=>['preset_recomp','preset_frec1'].map(id=>{
+      const p = PRESET_ROUTINES.find(x=>x.id===id);
+      return {id, dias:p.plan[0].days.length, sinFoto:p.plan[0].days.flatMap(d=>d.ex.map(e=>e[0])).filter(n=>!tieneFotoEjercicio(n)),
+              desc:!!(PRESET_DESC[id]&&PRESET_DESC_PANEL[id])};
+    }));
+    ok(f1[0].dias === 4 && f1[1].dias === 5 && f1.every(x=>x.desc && !x.sinFoto.length), 'Recomposición (4 días) y Un Grupo por Día (5), con descripción y foto en todo: '+JSON.stringify(f1));
+    ok(await page.evaluate(()=>['Copa Pectoral','Deltoide','Apertura superior Polea','Curl bíceps invertido','Abdominales','Encogimiento de hombros','Encogimientos de hombros'].every(tieneFotoEjercicio)),
+       'los nombres que escribió Jhon ya tienen imagen');
 
     console.log('\n14. Nada ha reventado por el camino');
     ok(errores.length === 0, errores.length ? 'errores en consola: '+errores.join(' | ')
