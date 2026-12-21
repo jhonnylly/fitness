@@ -3651,7 +3651,7 @@ async function appLista(page, url){
       const tic = ms => new Promise(r=>setTimeout(r,ms||50));
       const antesDB = JSON.stringify(DB), r = {};
       DB.routines.push({id:'r_ms', name:'Marcas', medidas:[], sessions:{}, plan:[{num:1, title:'Uno', days:[
-        {s:1, name:'S1 · Pecho', type:'Pecho', ex:[['Press banca barra','3×10'],['Encogimientos con barra','2×12'],['Plancha','2×45s'],['Cosa rara','2×fallo']]}]}]});
+        {s:1, name:'S1 · Pecho', type:'Pecho', ex:[['Press banca barra','3×10'],['Encogimientos con barra','2×12'],['Plancha lateral','2×45s'],['Cosa rara','2×fallo']]}]}]});
       DB.activeRoutine='r_ms'; save(); openSession(1);
       const filas = () => [...document.querySelectorAll('#ex-mosaico .mos-card')];
       const f0 = filas().map(f => f.getBoundingClientRect());
@@ -3696,7 +3696,7 @@ async function appLista(page, url){
     });
     if(!ms.saltado){
       ok(ms.unaColumna, 'los ejercicios, uno por fila');
-      ok(ms.minis === 'videos/ejercicios/press_banca_barra.jpg,img/musculos/trapecio.webp,img/musculos/abdominal.webp,pesa', 'miniatura del vídeo; si no, la foto del músculo; si no, una pesa: '+ms.minis);
+      ok(ms.minis === 'videos/ejercicios/press_banca_barra.jpg,img/musculos/trapecio.webp,img/musculos/oblicuo.webp,pesa', 'miniatura del vídeo; si no, la foto del músculo; si no, una pesa: '+ms.minis);
       ok(ms.linea === '10x10x10x|45s45s' && ms.cuenta0 === '0 de 9', 'cada fila con las repeticiones del plan, y arriba el total: '+ms.linea+' · '+ms.cuenta0);
       ok(ms.alto >= 44 && ms.pista && ms.pistaFuera, 'el número es un botón de 44 px o más, con una pista que se va al usarlo');
       ok(ms.marcada && ms.apunta === '10|62.5|10', '🔴 marcar apunta las reps del plan y no pierde los kilos recién tecleados: '+ms.apunta);
@@ -3716,11 +3716,14 @@ async function appLista(page, url){
       for(const f of new Set(Object.values(VIDEO_EJERCICIO))) for(const x of ['.mp4','.jpg'])
         if(!(await fetch('videos/ejercicios/'+f+x, {method:'HEAD'})).ok) faltan.push(f+x);
       return { faltan,
-        con: ['Jalón al pecho','Remo polea baja','Remo mancuerna a una mano','Curl bíceps invertido','Curl bíceps barra Z','Curl concentrado','Fondos en paralelas','Press francés barra'].map(v),
-        sin: ['Fondos en banco','Fondos capitán','Jalón agarre estrecho','Curl bíceps barra','Press banca inclinado','Remo barra'].map(v) };
+        con: ['Jalón al pecho','Remo polea baja','Remo mancuerna a una mano','Curl bíceps invertido','Curl bíceps barra Z','Curl concentrado','Fondos en paralelas','Press francés barra',
+          'Sentadilla en Smith','V-Squat','Prensa 45°','Abductores en máquina','Aductores en máquina','Extensión de piernas',
+          'Press Arnold','Press de hombros mancuernas','Elevaciones laterales','Elevaciones laterales en polea','Encogimiento de hombros','Abdominales','Abdominales oblicuos (russian twist)','Plancha','Rueda abdominal',
+          'Press banca inclinado','Apertura superior Polea','Dominadas','Front pull down'].map(v),
+        sin: ['Fondos en banco','Fondos capitán','Jalón agarre estrecho','Curl bíceps barra','Remo barra','Press banca inclinado mancuernas','Press inclinado mancuernas','Plancha lateral','Dominadas lastradas','Abductores en polea','Press hombros en máquina','Gemelo en prensa','Crunch cable'].map(v) };
     });
     ok(!vids.faltan.length, 'todos los vídeos y sus portadas existen'+(vids.faltan.length?': faltan '+vids.faltan.join(', '):''));
-    ok(vids.con.every(x=>x!=='-') && new Set(vids.con).size === 8, 'los del día 2, fondos y press francés, cada uno el suyo');
+    ok(vids.con.every(x=>x!=='-') && new Set(vids.con).size === vids.con.length, 'los '+vids.con.length+' de los días 2 a 5, cada uno el suyo: '+vids.con.join(','));
     ok(vids.sin.every(x=>x==='-'), '🔴 y los ejercicios parecidos no enseñan el vídeo de otro: '+vids.sin.join(','));
 
     console.log('\n14. Nada ha reventado por el camino');
