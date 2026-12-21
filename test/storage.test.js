@@ -1114,6 +1114,20 @@ const ok = (cond, msg) => {
     ok(r.plan[1].days[1].name === 'S5 · Solo este' && r.plan[0].days[1].name === 'S2 · Torso' && r.plan[2].days[0].ex[0][0] === 'Fondos', 'sin marcar «todas», solo cambia ese día');
   }
 
+  console.log('\n19c. los vídeos los puede abrir un iPhone (21/12/2026)');
+  {
+    /* Cuatro vídeos declaraban nivel H.264 6.2 (el de 8K): en el ordenador iban
+       y el iPhone de Jhon los rechazaba, ni solos ni pulsando. */
+    const fs = require('fs'), dir = require('path').join(__dirname, '../videos/ejercicios');
+    const malos = fs.readdirSync(dir).filter(f => f.endsWith('.mp4')).filter(f => {
+      const b = fs.readFileSync(dir + '/' + f), c = b.indexOf('avcC');
+      const perfil = b[c + 5], nivel = b[c + 7];
+      const faststart = b.indexOf('moov') < b.indexOf('mdat');
+      return c < 0 || nivel > 40 || ![66, 77, 100].includes(perfil) || !faststart || !fs.existsSync(dir + '/' + f.replace('.mp4', '.jpg'));
+    });
+    ok(malos.length === 0, '🔴 todos en H.264 de nivel 4.0 o menos, listos para empezar y con portada' + (malos.length ? ': ' + malos.join(', ') : ''));
+  }
+
   console.log('\n20. mejoras sacadas de los datos de Jhon (02/11/2026)');
   {
     // Recordar los cambios: en la semana 1 hizo Hip thrust máquina en vez de Hip thrust.
