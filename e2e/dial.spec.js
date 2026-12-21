@@ -72,32 +72,42 @@ test('tocar una sección gira hasta ella y abre sus opciones', async ({ page }) 
   expect(await seleccionada(page)).toBe('Inicio');
 });
 
-/* 20/11/2026 (crítica Impeccable): soltar el aro solo ELIGE. Antes, a los
-   600 ms abría las opciones solo, aunque solo estuvieras dudando. */
-test('arrastrar el aro y soltarlo en una sección la elige sin abrir nada; un toque abre sus opciones', async ({ page }) => {
-  await appLista(page);
+/* Arrastra el aro por el anillo (r = radio en anchos de caja) y lo suelta. */
+async function girar(page, grados, radio = 0.44, soltar = true){
   const caja = await page.locator('#dial').boundingBox();
-  const cx = caja.x + caja.width / 2, cy = caja.y + caja.height / 2, r = caja.width * 0.44;
-  // Un cuarto de vuelta en sentido contrario a las agujas, por el anillo:
-  // las etiquetas suben por la izquierda y la de la derecha (Entrenar) llega arriba.
+  const cx = caja.x + caja.width / 2, cy = caja.y + caja.height / 2, r = caja.width * radio;
   await page.mouse.move(cx + r, cy);
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) {
-    const a = -i / 12 * Math.PI / 2 * 0.8;       // 72°, un paso del dial
+    const a = i / 12 * grados * Math.PI / 180;
     await page.mouse.move(cx + r * Math.cos(a), cy + r * Math.sin(a));
   }
+  await page.waitForTimeout(150);                  // sin impulso: se queda donde se suelta
+  await page.mouse.move(cx + r * Math.cos(grados * Math.PI / 180), cy + r * Math.sin(grados * Math.PI / 180) + 0.5);
+  if (soltar) await page.mouse.up();
+}
+
+/* 21/12/2026 (Jhon): girar y soltar ENTRA en la sección. Del 20/11 al 21/12
+   solo la elegía, y pareció que el dial se había roto. */
+for (const [grados, nombre, panel] of [[-72, 'Entrenar', '#pane-log'], [-144, 'Resumen', '#pane-resumen'], [144, 'Medidas', '#pane-medidas'], [72, 'Ajustes', '#config-panel']]) {
+  test('girar el aro y soltarlo en ' + nombre + ' entra en ' + nombre, async ({ page }) => {
+    await appLista(page);
+    await girar(page, grados, 0.44, false);
+    await expect(page.locator('#dial-ayuda')).toHaveText('Suelta para ir a ' + nombre);
+    await page.mouse.up();
+    if (nombre === 'Ajustes') await expect(page.locator(panel)).not.toHaveClass(/hidden/);
+    else await expect(page.locator(panel)).toHaveClass(/active/);
+    await expect(page.locator('#session-form')).toBeHidden();   // ni un clic de más en el centro
+  });
+}
+
+test('si el gesto se corta o se toca otra cosa antes de pararse, no entra', async ({ page }) => {
+  await appLista(page);
+  await girar(page, -72, 0.44, false);
+  await page.evaluate(() => document.querySelector('#dial .dial-3d').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })));
   await page.mouse.up();
-  await expect.poll(() => seleccionada(page)).toBe('Entrenar');
-  await page.waitForTimeout(1200);                 // antes, aquí se abría solo
-  expect(await abierto(page)).toBe(false);
-  await expect(page.locator('#dial-ayuda')).toHaveText(/Toca la esfera para entrar/);
-  await etiqueta(page, 'Entrenar').click();
-  await expect.poll(() => abierto(page)).toBe(true);
-  await expect(page.locator('#dial-nombre')).toHaveText('Semana en curso');
-  // Tocar la opción cian entra ya: la semana en la que vas.
-  await tocarSub(page, 'Semana en curso');
-  await expect(page.locator('#pane-log')).toHaveClass(/active/);
-  await expect(page.locator('#week-detail-title')).toHaveText(/Semana 1/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#pane-inicio')).toHaveClass(/active/);
 });
 
 test('con las opciones abiertas, el centro vuelve y el aro de fuera cambia de sección', async ({ page }) => {

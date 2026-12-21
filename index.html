@@ -4060,7 +4060,7 @@ function ponerSync(color,texto){
    ACTUALIZAR EN CADA DESPLIEGUE. Sirve para dos cosas: que se vea qué versión
    hay cargada (GitHub Pages cachea el HTML y es fácil estar probando la de
    ayer sin saberlo) y para detectar que hay una más nueva. */
-const APP_VERSION='2026-12-21 17:19';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
+const APP_VERSION='2026-12-21 17:28';   // ← ponerla con `date +'%Y-%m-%d %H:%M'`, NUNCA a ojo
 
 const LOCAL_KEY='jhon_db_v2';
 
@@ -7978,7 +7978,8 @@ function dialPintarGiro(){
   e.etiquetas.forEach((t,j)=>{ t.g.classList.toggle('sel',j===e.sel); t.g.classList.toggle('aqui',j===e.aqui); });
   /* El rótulo dice qué hará la esfera si la tocas (17/11/2026). «Espera…» solo
      mientras la barra cuenta de verdad (revisión de Ironio). */
-  let nombre=DIAL_SECCIONES[e.sel], ayuda=e.desliza?'Suelta para ir a '+nombre
+  let nombre=DIAL_SECCIONES[e.sel], ayuda=e.gira&&e.sel!==(menuDial.abierto?e.aqui:0)?(e.gira==='yendo'?'Abriendo '+nombre+'…':'Suelta para ir a '+nombre)
+    :e.desliza?'Suelta para ir a '+nombre
     :menuDial.abierto?(e.sel===e.aqui?'Ya estás aquí · toca el cian para ver sus opciones':'Toca el cian para ver sus opciones')
     :e.sel===0?'Gira el aro para ir a otra sección'
     :'Toca la esfera para entrar · el tramo, para ver opciones';
@@ -7989,7 +7990,8 @@ function dialPintarGiro(){
     if(j!==e.subSel){ e.subSel=j; cambio=true; }
     e.subEtq.forEach((t,k)=>t.g.classList.toggle('sel',k===e.subSel));
     nombre=e.subs[e.subSel].n;
-    ayuda='Toca una opción para abrirla · la esfera, para volver';
+    ayuda=e.gira==='yendo'?'Abriendo '+nombre+'…':e.gira?'Suelta para abrir '+nombre
+      :'Toca una opción para abrirla · la esfera, para volver';
   }
   if(cambio&&navigator.vibrate)try{navigator.vibrate(6);}catch(_){/* sin vibración */}
   const aro=document.getElementById('dial-aro');
@@ -8060,6 +8062,18 @@ function dialCancelarEspera(){
    las opciones sola: si girabas y dudabas, la app hacía algo que no habías
    pedido. Ahora entrar es siempre un toque: la esfera, o el tramo. */
 function dialAlParar(){ dialPintarGiro(); }
+/* 21/12/2026: GIRAR CON EL DEDO Y SOLTAR SÍ ENTRA. Con «solo elige», Jhon
+   giraba el aro, no pasaba nada y lo dio por roto: el gesto ya es la
+   decisión. Sin barra de espera: entra al pararse el aro. Volver a Inicio (o a
+   donde ya estás) no hace nada, y tocar cualquier cosa antes lo anula. */
+function dialAlSoltar(dentro){
+  const e=dialEstado, va=e.gira==='yendo';
+  e.gira=''; dialPintarGiro();
+  if(!va)return;
+  if(dentro){ dialEntrarSub(e.subSel); return; }
+  if(e.sel===(menuDial.abierto?seccionActual():0))return;
+  dialIrASeccion(e.sel);
+}
 // Tocar un tramo que no es el elegido: gira hasta él y abre sus opciones (es un toque, no una espera).
 function dialTocarTramo(i){
   if(dialEnInicio(i)){ dialGirarA(i,dialYaEstas); return; }
@@ -8088,7 +8102,7 @@ function dialCerrarSubs(){
 function dialReiniciar(){
   if(menuDial.abierto)cerrarMenuDial();
   dialCerrarSubs();
-  cancelAnimationFrame(dialEstado.raf);
+  cancelAnimationFrame(dialEstado.raf); dialEstado.gira='';
   dialEstado.x=0; dialEstado.v=0; dialEstado.obj=null; dialPintarGiro();
 }
 // Entrar directo en la sección (el centro, o Intro sin aro de dentro).
@@ -8184,6 +8198,7 @@ function iniciarDial(){
   capa.addEventListener('pointerdown',ev=>{
     const w=donde(ev), e=dialEstado;
     if(w.dist>DIAL_R2+24)return;   // las esquinas de la caja, fuera del aro
+    e.gira='';
     dialCancelarEspera();
     cancelAnimationFrame(dialEstado.raf); dialEstado.obj=null;
     cancelAnimationFrame(dialSub.raf); dialSub.obj=null;
@@ -8201,7 +8216,7 @@ function iniciarDial(){
     if(!movido&&Math.hypot(ev.clientX-ini.x,ev.clientY-ini.y)<8)return;
     // Arrastrar el aro de fuera con el de dentro abierto: vuelve a las secciones.
     if(!movido&&!ini.dentro)dialCerrarSubs();
-    movido=true;
+    movido=true; dialEstado.gira='dedo';
     const est=ini.dentro?dialSub:dialEstado, a=donde(ev).ang;
     let d=a-ini.ang; if(d>180)d-=360; if(d<-180)d+=360;
     est.x+=d; ini.ang=a;
@@ -8233,7 +8248,9 @@ function iniciarDial(){
     const est=dentro?dialSub:e, p=360/(dentro?e.subs.length:5);
     const a=hist[0], b=hist[hist.length-1], dt=(b.t-a.t)/1000||1, v=(b.r-a.r)/dt;
     est.v=v;
-    dialMuelleDe(est,Math.round((est.x+proyectar(v))/p)*p,{amort:.8,resp:.4},dialAlParar);
+    // Si el gesto lo corta el sistema (pointercancel), no ha soltado nadie: no entra.
+    e.gira=ev&&ev.type==='pointerup'?'yendo':'';
+    dialMuelleDe(est,Math.round((est.x+proyectar(v))/p)*p,{amort:.8,resp:.4},()=>dialAlSoltar(dentro));
   };
   capa.addEventListener('pointerup',fin);capa.addEventListener('pointercancel',fin);
   aro.addEventListener('keydown',ev=>{
@@ -8249,6 +8266,7 @@ function iniciarDial(){
   // Tocar cualquier otra cosa cancela la barra y cierra el aro de dentro.
   document.addEventListener('pointerdown',ev=>{
     if(dial.contains(ev.target))return;
+    dialEstado.gira='';
     if(dialEstado.espera)dialCancelarEspera();
     if(dialEstado.nivel)dialCerrarSubs();
   },true);
