@@ -360,16 +360,15 @@ async function appLista(page, url){
       // Ocultar → franja arriba; tocar la franja → otra vez grande.
       grande.querySelector('.dg-ocultar').click();
       r.oculta = grande.classList.contains('hidden') && !crono.classList.contains('hidden');
-      const cajaCrono = crono.getBoundingClientRect();
       await new Promise(res => setTimeout(res, 400));        // baja deslizándose
-      r.cronoArriba = Math.round(crono.getBoundingClientRect().top) === 0;
+      r.cronoAbajo = Math.abs(crono.getBoundingClientRect().bottom - innerHeight) <= 1;
       crono.querySelector('.timer-txt').click();
       r.reAmpliar = !grande.classList.contains('hidden') && crono.classList.contains('hidden');
       grande.querySelector('.dg-ocultar').click();
       const antesMas = timerEnd; ajustarDescanso(15); r.mas15 = timerEnd - antesMas === 15000;
       skipTimer(); r.saltar = crono.classList.contains('hidden') && grande.classList.contains('hidden') && !timerInterval;
       await new Promise(res => setTimeout(res, 400));        // sube deslizándose
-      r.fueraArriba = crono.getBoundingClientRect().bottom <= 0;
+      r.fueraAbajo = crono.getBoundingClientRect().top >= innerHeight;
       // La rueda: elegir 2:00 e Iniciar → arranca con 120 y el ejercicio lo recuerda.
       document.querySelector('.desc-tiempo').click(); await tic();
       const hoja = document.getElementById('desc-hoja');
@@ -399,7 +398,6 @@ async function appLista(page, url){
       delete DB.descansos[clave]; renderEx();
       /* Desde el 25/10/2026 la cabecera crece con el camino y la tira: la franja la
          sigue (--cab-h). El tope solo vigila que no se coma media pantalla. */
-      r.tapaCabecera = cajaCrono.height >= document.querySelector('header').getBoundingClientRect().height - 1 && cajaCrono.height < 200;
       /* 27/09/2026 (Jhon): fuera la línea "Descanso entre series" de arriba de
          la sesión. El general sigue, oculto: es el de partida de cada ejercicio. */
       r.sinLineaDescanso = !/Descanso entre series/.test(document.getElementById('session-form').textContent)
@@ -460,10 +458,10 @@ async function appLista(page, url){
     ok(cols.botonGeneral === '1:30' && cols.iniciaVisible, 'Iniciar arranca con el tiempo del ejercicio (1:30 si nunca lo cambiaste)');
     ok(cols.grandeEncima, '🔴 y sale un contador GRANDE encima de las series, donde estás mirando');
     ok(cols.oculta, '"Ocultar" lo pasa a la franja de arriba para seguir apuntando');
-    ok(cols.cronoArriba && cols.tapaCabecera, 'la franja va ARRIBA, justo encima de la cabecera (sin que asome el avatar)');
+    ok(cols.cronoAbajo, 'la franja va ABAJO, pegada al borde (21/12/2026)');
     ok(cols.reAmpliar, 'y tocar la franja lo vuelve a poner en grande');
     ok(cols.mas15 && cols.saltar, '+15 alarga el descanso y ✕ lo termina');
-    ok(cols.fueraArriba, 'y escondida sale entera por arriba, sin asomar');
+    ok(cols.fueraAbajo, 'y escondida sale entera por abajo, sin asomar');
     ok(cols.ruedaAbierta, 'tocar el tiempo abre la rueda, colocada en el tiempo actual');
     ok(cols.rueda120, '🔴 elegir 2:00 en la rueda e Iniciar cuenta 120 s, no 90');
     ok(cols.recuerda && cols.botonTras === '2:00', 'y el ejercicio se queda con su tiempo para la próxima');
@@ -3646,6 +3644,70 @@ async function appLista(page, url){
     ok(f1[0].dias === 4 && f1[1].dias === 5 && f1.every(x=>x.desc && !x.sinFoto.length), 'Recomposición (4 días) y Un Grupo por Día (5), con descripción y foto en todo: '+JSON.stringify(f1));
     ok(await page.evaluate(()=>['Copa Pectoral','Deltoide','Apertura superior Polea','Curl bíceps invertido','Abdominales','Encogimiento de hombros','Encogimientos de hombros'].every(tieneFotoEjercicio)),
        'los nombres que escribió Jhon ya tienen imagen');
+
+    console.log('\n13zb. Lista con miniaturas y series que se marcan (21/12/2026)');
+    const ms = await page.evaluate(async ()=>{
+      if(STORAGE.backend.name !== 'local') return { saltado:true };   // nunca contra la nube
+      const tic = ms => new Promise(r=>setTimeout(r,ms||50));
+      const antesDB = JSON.stringify(DB), r = {};
+      DB.routines.push({id:'r_ms', name:'Marcas', medidas:[], sessions:{}, plan:[{num:1, title:'Uno', days:[
+        {s:1, name:'S1 · Pecho', type:'Pecho', ex:[['Press banca barra','3×10'],['Encogimientos con barra','2×12'],['Plancha','2×45s'],['Cosa rara','2×fallo']]}]}]});
+      DB.activeRoutine='r_ms'; save(); openSession(1);
+      const filas = () => [...document.querySelectorAll('#ex-mosaico .mos-card')];
+      const f0 = filas().map(f => f.getBoundingClientRect());
+      r.unaColumna = f0[1].top >= f0[0].bottom && Math.abs(f0[0].left - f0[1].left) < 1 && f0[0].height < 130;
+      r.minis = filas().map(f => { const i = f.querySelector('.ex-mini img'); return i ? i.getAttribute('src').replace(/\?.*/,'') : 'pesa'; }).join(',');
+      r.linea = filas()[0].querySelector('.ex-reps').textContent + '|' + filas()[2].querySelector('.ex-reps').textContent;
+      const cuenta = () => document.querySelector('.ses-prog-txt b').textContent;
+      r.cuenta0 = cuenta();
+      openExDetail(0); await tic();
+      const cab = si => document.querySelectorAll('#sets-container .sc-cab')[si];
+      r.alto = cab(0).getBoundingClientRect().height;
+      r.pista = document.getElementById('sc-pista').style.display !== 'none';
+      // Lo recién tecleado cuenta aunque el campo siga con el foco (iPhone).
+      const kg = document.querySelectorAll('.set-kg')[0]; kg.focus(); kg.value = '62,5';
+      cab(0).click(); await tic();
+      r.marcada = cab(0).classList.contains('hecha') && cab(0).getAttribute('aria-pressed') === 'true' && cab(1).classList.contains('toca');
+      r.apunta = curEx[0].sets[0].reps + '|' + curEx[0].sets[0].kg + '|' + document.querySelectorAll('.set-reps')[0].value;
+      r.arranca = !!timerInterval && timerTotal === descansoDe('Press banca barra');
+      r.franja = !document.getElementById('rest-timer').classList.contains('hidden') && document.getElementById('desc-grande').classList.contains('hidden');
+      r.pistaFuera = document.getElementById('sc-pista').style.display === 'none';
+      pausarDescanso(); const q = timerLeft; await tic(1300); r.pausa = timerLeft === q && /En pausa/.test(document.getElementById('timer-txt').textContent);
+      ajustarDescanso(15); r.pausaMas = timerLeft >= q + 14; pausarDescanso(); r.sigue = !!timerEnd && !timerPausa;
+      skipTimer();
+      // Desmarcar no borra lo apuntado; escribir reps marca sin arrancar nada.
+      cab(0).click(); await tic(); r.desmarca = !cab(0).classList.contains('hecha') && curEx[0].sets[0].reps === '10' && !timerInterval;
+      cab(0).click(); skipTimer();
+      const re = document.querySelectorAll('.set-reps')[1]; re.value = '8'; re.dispatchEvent(new Event('change',{bubbles:true}));
+      r.escribir = cab(1).classList.contains('hecha') && !timerInterval;
+      closeExDetail(); r.cuenta2 = cuenta() + ' ' + filas()[0].querySelector('.mos-badge').textContent;
+      // Sin número en el plan no se inventa nada.
+      openExDetail(3); cab(0).click(); await tic(); r.sinInventar = curEx[3].sets[0].reps === '' && !cab(0).classList.contains('hecha') && !timerInterval;
+      closeExDetail();
+      // Salir y volver: el borrador conserva las marcas.
+      closeForm(); openSession(1); r.borrador = cuenta();
+      saveSession(); await tic();
+      const guardada = getActiveSessions()[1];
+      r.limpio = !JSON.stringify(guardada).includes('hecho') && guardada.exercises[0].sets[0].reps === '10' && guardada.exercises[0].sets[0].kg === 62.5;
+      const cel = document.getElementById('celebracion'); if(cel) cel.classList.add('hidden');
+      openSession(1); r.reabierta = cuenta(); closeForm();
+      DB = JSON.parse(antesDB); save(); localStorage.removeItem('borradores'); buildSessionList(); updateHome();
+      return r;
+    });
+    if(!ms.saltado){
+      ok(ms.unaColumna, 'los ejercicios, uno por fila');
+      ok(ms.minis === 'videos/ejercicios/press_banca_barra.jpg,img/musculos/trapecio.webp,img/musculos/abdominal.webp,pesa', 'miniatura del vídeo; si no, la foto del músculo; si no, una pesa: '+ms.minis);
+      ok(ms.linea === '10x10x10x|45s45s' && ms.cuenta0 === '0 de 9', 'cada fila con las repeticiones del plan, y arriba el total: '+ms.linea+' · '+ms.cuenta0);
+      ok(ms.alto >= 44 && ms.pista && ms.pistaFuera, 'el número es un botón de 44 px o más, con una pista que se va al usarlo');
+      ok(ms.marcada && ms.apunta === '10|62.5|10', '🔴 marcar apunta las reps del plan y no pierde los kilos recién tecleados: '+ms.apunta);
+      ok(ms.arranca && ms.franja, 'y arranca el descanso de ese ejercicio en la franja, sin tapar las series');
+      ok(ms.pausa && ms.pausaMas && ms.sigue, 'el descanso se pausa, se alarga en pausa y sigue');
+      ok(ms.desmarca, 'desmarcar no borra lo apuntado');
+      ok(ms.escribir, 'escribir las repeticiones cuenta la serie, sin arrancar el descanso');
+      ok(ms.sinInventar, 'sin repeticiones en el plan, pide que las apuntes');
+      ok(ms.cuenta2 === '2 de 9 2/3' && ms.borrador === '2 de 9', 'la lista lleva la cuenta y el borrador la conserva: '+ms.cuenta2);
+      ok(ms.limpio && ms.reabierta === '2 de 9', '🔴 lo guardado queda como siempre, sin campos nuevos: '+ms.reabierta);
+    }
 
     console.log('\n14. Nada ha reventado por el camino');
     ok(errores.length === 0, errores.length ? 'errores en consola: '+errores.join(' | ')
